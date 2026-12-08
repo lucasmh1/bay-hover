@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bay Hover — Sunlit San Francisco Hoverboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container" aria-hidden="true"></div>
+
+  <!-- High-speed sunny motion vignette & speed lines -->
+  <div id="speed-fx" class="speed-fx" aria-hidden="true">
+    <div class="speed-vignette"></div>
+    <div class="speed-lines"></div>
+  </div>
+
+  <!-- Main minimal airy HUD -->
+  <div id="hud" class="hud">
+    <!-- Top-Left: Scoreboard Card -->
+    <section class="hud-panel scoreboard" aria-label="Scoreboard">
+      <div class="score-main">
+        <span class="score-label">SCORE</span>
+        <span id="score-value" class="score-value">0</span>
+      </div>
+      <div class="score-meta">
+        <div class="meta-item">
+          <span class="meta-label">BEST</span>
+          <span id="best-score-value" class="meta-value">0</span>
+        </div>
+        <div class="meta-divider" aria-hidden="true"></div>
+        <div class="meta-item">
+          <span class="meta-label">BEST COMBO</span>
+          <span id="best-combo-value" class="meta-value">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top-Right: Action Glass Pills -->
+    <nav class="hud-actions" aria-label="Quick controls">
+      <button id="btn-audio" class="glass-pill is-active" type="button" title="Toggle Music &amp; SFX (M)">
+        <span class="pill-icon" aria-hidden="true">♪</span>
+        <span id="btn-audio-label" class="pill-text">Music On</span>
+        <kbd class="pill-key">M</kbd>
+      </button>
+      <button id="btn-camera" class="glass-pill" type="button" title="Cycle Camera View (C)">
+        <span class="pill-icon" aria-hidden="true">◎</span>
+        <span id="btn-camera-label" class="pill-text">Flow Cam</span>
+        <kbd class="pill-key">C</kbd>
+      </button>
+      <button id="btn-reset" class="glass-pill" type="button" title="Instant Restart (R)">
+        <span class="pill-icon" aria-hidden="true">↺</span>
+        <span class="pill-text">Restart</span>
+        <kbd class="pill-key">R</kbd>
+      </button>
+    </nav>
+
+    <!-- Center-Top: Dynamic Active Combo HUD -->
+    <section id="combo-hud" class="combo-hud" aria-live="polite" aria-hidden="true">
+      <div class="combo-trick-callout" id="combo-trick-name">KICKFLIP</div>
+      <div class="combo-score-row">
+        <span id="combo-points" class="combo-points">0</span>
+        <span class="combo-times" aria-hidden="true">×</span>
+        <span id="combo-multiplier" class="combo-multiplier">1</span>
+      </div>
+      <div id="combo-badges" class="combo-badges"></div>
+      <div class="combo-timer-track" aria-hidden="true">
+        <div id="combo-timer-fill" class="combo-timer-fill"></div>
+      </div>
+    </section>
+
+    <!-- Center Pop Toast: Celebratory Callouts -->
+    <div id="celebration-layer" class="celebration-layer" aria-live="polite" aria-hidden="true">
+      <div id="celebration-toast" class="celebration-toast">
+        <div id="celebration-title" class="celebration-title">Clean!</div>
+        <div id="celebration-sub" class="celebration-sub">+1,250</div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left: Speed / Flow Meter & State Badge -->
+    <section class="hud-panel flow-panel" aria-label="Speed and flow status">
+      <div class="flow-top">
+        <span id="state-badge" class="state-badge state-cruising">CRUISING</span>
+        <div class="speed-readout">
+          <span id="speed-value" class="speed-value">0</span>
+          <span class="speed-unit">MPH</span>
+        </div>
+      </div>
+      <div class="speed-bar-track" aria-hidden="true">
+        <div id="speed-bar-fill" class="speed-bar-fill"></div>
+      </div>
+      <div id="charge-bar-wrap" class="charge-bar-wrap" aria-hidden="true">
+        <span class="charge-label">OLLIE</span>
+        <div class="charge-bar-track">
+          <div id="charge-bar-fill" class="charge-bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom-Center: Friendly Auto-Fading Controls Tip -->
+    <div id="controls-tip" class="controls-tip">
+      Hold <kbd>Space</kbd> to jump <span class="dot">•</span>
+      <kbd>WASD</kbd> / <kbd>Arrows</kbd> to move <span class="dot">•</span>
+      <kbd>Shift</kbd> to Manual <span class="dot">•</span>
+      <kbd>Q</kbd>/<kbd>E</kbd>/<kbd>J</kbd>/<kbd>K</kbd> Tricks <span class="dot">•</span>
+      <kbd>R</kbd> Restart
+    </div>
+  </div>
+
+  <!-- Bright, Translucent Start Overlay (live sunlit SF vista visible behind!) -->
+  <div id="start-overlay" class="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="start-card">
+      <div class="start-eyebrow">GOLDEN HOUR • SAN FRANCISCO</div>
+      <h1 id="start-title" class="start-title">BAY HOVER</h1>
+      <p class="start-subtitle">
+        Carve sunlit hills, grind glowing rails, launch off the Bay Skate Plaza half-pipe, and chain effortless flow lines toward the Golden Gate.
+      </p>
+
+      <button id="btn-start" class="btn-ride-now" type="button">
+        <span>RIDE NOW</span>
+        <span class="btn-arrow" aria-hidden="true">→</span>
+      </button>
+      <div class="start-hint">Press <kbd>Space</kbd> or <kbd>Enter</kbd> to drop in</div>
+
+      <div class="start-controls-grid">
+        <div class="control-chip"><kbd>WASD / Arrows</kbd><span>Carve &amp; Spin</span></div>
+        <div class="control-chip"><kbd>Hold Space</kbd><span>Ollie / Vert Air</span></div>
+        <div class="control-chip"><kbd>Shift</kbd><span>Manual Flow</span></div>
+        <div class="control-chip"><kbd>Q E J K L</kbd><span>Flips &amp; Grabs</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
